@@ -234,7 +234,9 @@ $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()}
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,1)],{type:'application/json'}));a.download=`estante-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('imp').onchange=async e=>{try{const v=JSON.parse(await e.target.files[0].text());if(!Array.isArray(v))throw 0
   const ok=v.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&K[x.kind]).map(x=>({...x,rating:Math.min(5,Math.max(0,Math.floor(+x.rating)||0)),added:+x.added||0,status:S[x.status]?x.status:'visto'}))
-  const m=new Map(items.map(x=>[x.id,x]));ok.forEach(x=>m.set(x.id,x));items=[...m.values()];if(save())toast(`${ok.length} itens restaurados.`);draw();fill()}catch{toast('Esse arquivo não é um backup da estante.')}e.target.value=''}
+  const m=new Map(items.map(x=>[x.id,x])),k=x=>x.kind+norm(x.title),t=new Map(items.map(x=>[k(x),x]))
+  // Mesmo título com outro id (lista vinda de outro aparelho): junta em vez de duplicar
+  ok.forEach(x=>{const o=t.get(k(x));if(o&&o.id!==x.id&&!m.has(x.id)){const y={...x,...Object.fromEntries(Object.entries(o).filter(([,v])=>v)),status:x.status};if(y.img)delete y.need;m.set(o.id,y)}else m.set(x.id,x)});items=[...m.values()];if(save())toast(`${ok.length} itens restaurados.`);draw();fill()}catch{toast('Esse arquivo não é um backup da estante.')}e.target.value=''}
 
 /* ---------- Netflix ---------- */
 function csv(t){const R=[];let row=[],c='',q=false;t=t.replace(/^\uFEFF/,'')
